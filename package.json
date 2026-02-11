@@ -1,0 +1,16 @@
+{
+  "name": "moments-analyzer-backend",
+  "version": "1.0.0",
+  "description": "朋友圈五宫图情感画像 H5 后端服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
+
