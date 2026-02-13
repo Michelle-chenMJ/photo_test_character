@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朋友圈分析助手</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 32px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .upload-area {
+      border: 3px dashed #667eea;
+      border-radius: 15px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+      border-color: #764ba2;
+      background: #f8f9ff;
+    }
+
+    .upload-area.dragover {
+      background: #f0f0ff;
+      border-color: #764ba2;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .upload-text {
+      color: #666;
+      font-size: 16px;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .preview-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .preview-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-item .remove-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      background: rgba(255, 0, 0, 0.8);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .analyze-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .analyze-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .analyze-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      display: none;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #667eea;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .result-container {
+      display: none;
+      animation: fadeIn 0.5s;
+    }
+
+    .result-container.show {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      background: #f8f9ff;
+      border-radius: 15px;
+      border-left: 4px solid #667eea;
+    }
+
+    .result-section h2 {
+      color: #667eea;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .summary-box {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 25px;
+      border-radius: 15px;
+      text-align: center;
+      font-size: 18px;
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .tag {
+      background: #667eea;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+
+    .info-text {
+      color: #333;
+      line-height: 1.8;
+      margin-bottom: 10px;
+    }
+
+    .suggestion-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .suggestion-list li {
+      padding: 12px;
+      margin-bottom: 10px;
+      background: white;
+      border-radius: 8px;
+      border-left: 3px solid #667eea;
+    }
+
+    .warning-list li {
+      border-left-color: #ff6b6b;
+    }
+
+    .reset-btn {
+      width: 100%;
+      padding: 15px;
+      background: #6c757d;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    .reset-btn:hover {
+      background: #5a6268;
+    }
+
+    .error-message {
+      background: #ff6b6b;
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error-message.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💝 朋友圈分析助手</h1>
+    <p class="subtitle">上传5张以上朋友圈截图，AI帮你深度分析TA的性格和恋爱倾向</p>
+
+    <div id="uploadSection">
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📸</div>
+        <div class="upload-text">点击或拖拽上传朋友圈截图<br>（至少2张，最多20张）</div>
+      </div>
+      <input type="file" id="fileInput" multiple accept="image/*">
+
+      <div class="preview-container" id="previewContainer"></div>
+
+      <div class="error-message" id="errorMessage"></div>
+
+      <button class="analyze-btn" id="analyzeBtn" disabled>开始分析</button>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>AI正在分析中，请稍候...</p>
+    </div>
+
+    <div class="result-container" id="resultContainer">
+      <div class="summary-box" id="summary"></div>
+
+      <div class="result-section">
+        <h2>🎭 性格画像</h2>
+        <div class="tags" id="traits"></div>
+        <p class="info-text"><strong>生活方式：</strong><span id="lifestyle"></span></p>
+        <p class="info-text"><strong>兴趣爱好：</strong><span id="interests"></span></p>
+        <p class="info-text"><strong>情绪基调：</strong><span id="emotionTone"></span></p>
+      </div>
+
+      <div class="result-section">
+        <h2>💕 恋爱倾向</h2>
+        <p class="info-text"><strong>开放程度：</strong><span id="openness"></span></p>
+        <p class="info-text"><strong>情感状态：</strong><span id="possibleStatus"></span></p>
+        <p class="info-text"><strong>关系期待：</strong><span id="expectations"></span></p>
+        <p class="info-text"><strong>个人边界：</strong><span id="boundaries"></span></p>
+      </div>
+
+      <div class="result-section">
+        <h2>💬 聊天建议</h2>
+        <ul class="suggestion-list" id="chatSuggestions"></ul>
+      </div>
+
+      <div class="result-section">
+        <h2>🎉 约会建议</h2>
+        <ul class="suggestion-list" id="dateSuggestions"></ul>
+      </div>
+
+      <div class="result-section">
+        <h2>⚠️ 注意事项</h2>
+        <ul class="suggestion-list warning-list" id="warnings"></ul>
+      </div>
+
+      <button class="reset-btn" id="resetBtn">重新分析</button>
+    </div>
+  </div>
+
+  <script>
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const uploadSection = document.getElementById('uploadSection');
+    const loading = document.getElementById('loading');
+    const resultContainer = document.getElementById('resultContainer');
+    const errorMessage = document.getElementById('errorMessage');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let selectedFiles = [];
+
+    // 点击上传区域
+    uploadArea.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    // 文件选择
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+
+    // 拖拽上传
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    // 处理文件
+    function handleFiles(files) {
+      const newFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
+
+      if (selectedFiles.length + newFiles.length > 20) {
+        showError('最多只能上传20张图片');
+        return;
+      }
+
+      // 压缩图片后添加到列表
+      newFiles.forEach(file => {
+        compressImage(file).then(compressedFile => {
+          selectedFiles.push(compressedFile);
+          updatePreview();
+          updateAnalyzeButton();
+        });
+      });
+    }
+
+    // 压缩图片
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let width = img.width;
+            let height = img.height;
+
+            // 限制最大宽度为1200px
+            const maxWidth = 1200;
+            if (width > maxWidth) {
+              height = (height * maxWidth) / width;
+              width = maxWidth;
+            }
+
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // 转为Blob，质量0.7
+            canvas.toBlob((blob) => {
+              const compressedFile = new File([blob], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now()
+              });
+              console.log(`压缩: ${file.name}, 原始: ${(file.size/1024).toFixed(1)}KB, 压缩后: ${(compressedFile.size/1024).toFixed(1)}KB`);
+              resolve(compressedFile);
+            }, 'image/jpeg', 0.7);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 更新预览
+    function updatePreview() {
+      previewContainer.innerHTML = '';
+      selectedFiles.forEach((file, index) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const div = document.createElement('div');
+          div.className = 'preview-item';
+          div.innerHTML = `
+            <img src="${e.target.result}" alt="预览">
+            <button class="remove-btn" onclick="removeFile(${index})">×</button>
+          `;
+          previewContainer.appendChild(div);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // 删除文件
+    window.removeFile = function(index) {
+      selectedFiles.splice(index, 1);
+      updatePreview();
+      updateAnalyzeButton();
+    };
+
+    // 更新分析按钮状态
+    function updateAnalyzeButton() {
+      analyzeBtn.disabled = selectedFiles.length < 2;
+      analyzeBtn.textContent = selectedFiles.length < 2
+        ? `请至少上传2张图片（已上传${selectedFiles.length}张）`
+        : `开始分析（已上传${selectedFiles.length}张）`;
+    }
+
+    // 显示错误
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.add('show');
+      setTimeout(() => {
+        errorMessage.classList.remove('show');
+      }, 3000);
+    }
+
+    // 分析按钮点击
+    analyzeBtn.addEventListener('click', async () => {
+      if (selectedFiles.length < 2) return;
+
+      const formData = new FormData();
+      selectedFiles.forEach(file => {
+        formData.append('images', file);
+      });
+
+      uploadSection.style.display = 'none';
+      loading.classList.add('show');
+
+      try {
+        const response = await fetch('/api/analyze-moments', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.code !== 0) {
+          throw new Error(result.message || '分析失败');
+        }
+
+        displayResult(result.data);
+      } catch (error) {
+        console.error('分析错误:', error);
+        showError('分析失败：' + error.message);
+        uploadSection.style.display = 'block';
+        loading.classList.remove('show');
+      }
+    });
+
+    // 显示结果
+    function displayResult(data) {
+      loading.classList.remove('show');
+      resultContainer.classList.add('show');
+
+      // 总结
+      document.getElementById('summary').textContent = data.summary;
+
+      // 性格画像
+      const traitsContainer = document.getElementById('traits');
+      traitsContainer.innerHTML = '';
+      data.persona.traits.forEach(trait => {
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = trait;
+        traitsContainer.appendChild(tag);
+      });
+
+      document.getElementById('lifestyle').textContent = data.persona.lifestyle;
+      document.getElementById('interests').textContent = data.persona.interests.join('、');
+      document.getElementById('emotionTone').textContent = data.persona.emotion_tone;
+
+      // 恋爱倾向
+      document.getElementById('openness').textContent = data.love_tendency.openness;
+      document.getElementById('possibleStatus').textContent = data.love_tendency.possible_status;
+      document.getElementById('expectations').textContent = data.love_tendency.expectations;
+      document.getElementById('boundaries').textContent = data.love_tendency.boundaries;
+
+      // 聊天建议
+      const chatList = document.getElementById('chatSuggestions');
+      chatList.innerHTML = '';
+      data.suggestions_chat.forEach(suggestion => {
+        const li = document.createElement('li');
+        li.textContent = suggestion;
+        chatList.appendChild(li);
+      });
+
+      // 约会建议
+      const dateList = document.getElementById('dateSuggestions');
+      dateList.innerHTML = '';
+      data.suggestions_date.forEach(suggestion => {
+        const li = document.createElement('li');
+        li.textContent = suggestion;
+        dateList.appendChild(li);
+      });
+
+      // 注意事项
+      const warningsList = document.getElementById('warnings');
+      warningsList.innerHTML = '';
+      data.warnings.forEach(warning => {
+        const li = document.createElement('li');
+        li.textContent = warning;
+        warningsList.appendChild(li);
+      });
+    }
+
+    // 重新分析
+    resetBtn.addEventListener('click', () => {
+      selectedFiles = [];
+      previewContainer.innerHTML = '';
+      fileInput.value = '';
+      updateAnalyzeButton();
+      uploadSection.style.display = 'block';
+      resultContainer.classList.remove('show');
+    });
+  </script>
+</body>
+</html>
